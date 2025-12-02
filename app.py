@@ -15,10 +15,21 @@ app = Flask(__name__, template_folder='.', static_folder='.', static_url_path=''
 CORS(app)
 
 # --- 2. Database Configuration ---
-# IMPORTANT: Yahan apna MySQL username, password, aur database naam daalein
-app.config['SQLALCHEMY_DATABASE_URI'] = 'mysql+pymysql://root:@localhost/zenbot_db'
+# Render automatically 'DATABASE_URL' environment variable provide karta hai
+database_url = os.environ.get('DATABASE_URL')
+
+if database_url:
+    # Render (PostgreSQL) fix: Postgres URL 'postgres://' se start hota hai, SQLAlchemy ko 'postgresql://' chahiye
+    if database_url.startswith("postgres://"):
+        database_url = database_url.replace("postgres://", "postgresql://", 1)
+    app.config['SQLALCHEMY_DATABASE_URI'] = database_url
+else:
+    # Local (MySQL) fallback
+    app.config['SQLALCHEMY_DATABASE_URI'] = 'mysql+pymysql://root:@localhost/zenbot_db'
+
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = False
 db = SQLAlchemy(app)
+
 
 # --- 3. Database Models ---
 class User(db.Model):
@@ -492,5 +503,6 @@ if __name__ == '__main__':
             ]
             db.session.bulk_save_objects(default_mappings)
             db.session.commit()
+
 
     app.run(debug=True)
